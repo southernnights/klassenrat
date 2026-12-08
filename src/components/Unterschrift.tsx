@@ -6,15 +6,18 @@ export default function Unterschrift({
   label,
   wert,
   onChange,
+  gesperrt = false,
 }: {
   label: string
   wert: string
   onChange: (dataUrl: string) => void
+  gesperrt?: boolean
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const zeichnet = useRef(false)
   const letzter = useRef<{ x: number; y: number } | null>(null)
-  const [bearbeiten, setBearbeiten] = useState(!wert)
+  const [bearbeitenState, setBearbeiten] = useState(!wert)
+  const bearbeiten = bearbeitenState && !gesperrt
 
   useEffect(() => {
     if (!bearbeiten) return
@@ -71,7 +74,7 @@ export default function Unterschrift({
     <div className="unterschrift">
       <div className="unterschrift-kopf">
         <span className="feld-label"><IconStift size={16} />{label}</span>
-        {(wert || bearbeiten) && (
+        {!gesperrt && (wert || bearbeiten) && (
           <button type="button" className="text-knopf" onClick={loeschen}>
             <IconZuruecksetzen size={14} /> Neu
           </button>
@@ -87,8 +90,10 @@ export default function Unterschrift({
           onPointerCancel={ende}
           aria-label={`${label} – hier unterschreiben`}
         />
-      ) : (
+      ) : wert ? (
         <img src={wert} alt={label} className="unterschrift-flaeche" />
+      ) : (
+        <div className="unterschrift-flaeche unterschrift-fehlt">Nicht unterschrieben</div>
       )}
       {bearbeiten && !wert && <span className="unterschrift-hinweis">Hier unterschreiben</span>}
     </div>

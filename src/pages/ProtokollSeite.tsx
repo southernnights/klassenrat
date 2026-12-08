@@ -6,7 +6,18 @@ import { formatiereDatum, ladeProtokoll, neuesThema, protokollNummer, ROLLEN, sp
 import ThemaKarte from '../components/ThemaKarte'
 import Unterschrift from '../components/Unterschrift'
 import { TextFeld } from '../components/Feld'
-import { IconDrucker, IconHaken, IconPersonen, IconPlus, IconStern, IconFrage, IconZurueck } from '../components/Icons'
+import {
+  IconArchiv,
+  IconDrucker,
+  IconFrage,
+  IconHaken,
+  IconPersonen,
+  IconPlus,
+  IconSchloss,
+  IconSchlossOffen,
+  IconStern,
+  IconZurueck,
+} from '../components/Icons'
 import NichtGefunden from './NichtGefunden'
 
 export default function ProtokollSeite() {
@@ -63,6 +74,17 @@ export default function ProtokollSeite() {
   }
 
   const erledigt = protokoll.themen.filter((t) => t.erledigt).length
+  const gesperrt = protokoll.abgeschlossen !== null
+
+  function abschliessen() {
+    if (!window.confirm('Protokoll abschliessen und ins Archiv legen? Es kann danach nur noch gelesen werden (wieder öffnen ist möglich).')) return
+    const zeit = Date.now()
+    aendern((p) => ({ ...p, abgeschlossen: zeit, themen: p.themen.map((t) => stoppe(t, zeit)) }))
+  }
+
+  function wiederOeffnen() {
+    aendern((p) => ({ ...p, abgeschlossen: null }))
+  }
 
   return (
     <div className="seite protokoll-seite">
@@ -71,10 +93,15 @@ export default function ProtokollSeite() {
           <IconZurueck size={18} /> Zurück zur Übersicht
         </Link>
         <div className="werkzeugleiste-rechts">
-          <span className="gespeichert"><IconHaken size={16} /> Automatisch gespeichert</span>
+          {!gesperrt && <span className="gespeichert"><IconHaken size={16} /> Automatisch gespeichert</span>}
           <button type="button" className="knopf knopf-zweit" onClick={() => window.print()}>
             <IconDrucker size={18} /> Drucken
           </button>
+          {!gesperrt && (
+            <button type="button" className="knopf knopf-primaer" onClick={abschliessen}>
+              <IconArchiv size={18} /> Abschliessen
+            </button>
+          )}
         </div>
       </div>
 
@@ -91,6 +118,20 @@ export default function ProtokollSeite() {
         </div>
       </header>
 
+      {gesperrt && (
+        <div className="archiv-banner" role="status">
+          <IconSchloss size={20} />
+          <span>
+            <strong>Abgeschlossen</strong> am {new Date(protokoll.abgeschlossen!).toLocaleDateString('de-CH')} – dieses
+            Protokoll liegt im Archiv und kann nur gelesen werden.
+          </span>
+          <button type="button" className="knopf knopf-zweit" onClick={wiederOeffnen}>
+            <IconSchlossOffen size={18} /> Wieder bearbeiten
+          </button>
+        </div>
+      )}
+
+      <fieldset className="protokoll-formular" disabled={gesperrt}>
       {/* Ämter */}
       <section className="karte aemter" aria-label="Ämter">
         <h2 className="karten-titel"><IconPersonen size={18} /> Ämter</h2>
@@ -155,15 +196,18 @@ export default function ProtokollSeite() {
             onStartStopp={() => startStopp(t.id)}
             onZeitZuruecksetzen={() => themaAendern(t.id, (x) => ({ ...x, zeitSekunden: 0, laeuftSeit: null }))}
             onLoeschen={() => themaLoeschen(t, i + 1)}
+            gesperrt={gesperrt}
           />
         ))}
-        <button
-          type="button"
-          className="thema-hinzufuegen"
-          onClick={() => aendern((p) => ({ ...p, themen: [...p.themen, neuesThema()] }))}
-        >
-          <IconPlus size={18} /> Thema hinzufügen
-        </button>
+        {!gesperrt && (
+          <button
+            type="button"
+            className="thema-hinzufuegen"
+            onClick={() => aendern((p) => ({ ...p, themen: [...p.themen, neuesThema()] }))}
+          >
+            <IconPlus size={18} /> Thema hinzufügen
+          </button>
+        )}
       </div>
 
       {/* Reflexion */}
@@ -182,14 +226,17 @@ export default function ProtokollSeite() {
             label={`Unterschrift Protokollant${protokoll.rollen.protokoll ? ` (${protokoll.rollen.protokoll})` : ''}`}
             wert={protokoll.unterschriftProtokoll}
             onChange={(v) => setze('unterschriftProtokoll', v)}
+            gesperrt={gesperrt}
           />
           <Unterschrift
             label="Unterschrift Lehrperson"
             wert={protokoll.unterschriftLehrperson}
             onChange={(v) => setze('unterschriftLehrperson', v)}
+            gesperrt={gesperrt}
           />
         </div>
       </section>
+      </fieldset>
     </div>
   )
 }
