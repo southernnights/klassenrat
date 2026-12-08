@@ -41,6 +41,8 @@ export interface Protokoll {
   /** Unterschriften als PNG-Data-URL (leer = nicht unterschrieben) */
   unterschriftProtokoll: string
   unterschriftLehrperson: string
+  /** Zeitpunkt (ms), an dem das Protokoll abgeschlossen und archiviert wurde; null = in Bearbeitung */
+  abgeschlossen: number | null
   erstellt: number
   geaendert: number
 }
@@ -80,6 +82,7 @@ function leeresProtokoll(klasse: string): Protokoll {
     reflexionBesser: '',
     unterschriftProtokoll: '',
     unterschriftLehrperson: '',
+    abgeschlossen: null,
     erstellt: jetzt,
     geaendert: jetzt,
   }
@@ -136,6 +139,70 @@ export function speichereProtokoll(p: Protokoll) {
   if (i >= 0) alle[i] = aktualisiert
   else alle.push(aktualisiert)
   speichereAlle(alle)
+}
+
+/** Laufende Nummern aller Protokolle einer Klasse (ältestes = 1). */
+export function protokollNummern(klasse: string): Map<string, number> {
+  const sortiert = ladeAlle()
+    .filter((x) => x.klasse === klasse)
+    .sort((a, b) => a.datum.localeCompare(b.datum) || a.erstellt - b.erstellt)
+  return new Map(sortiert.map((p, i) => [p.id, i + 1]))
+}
+
+/** Gesamter Text eines Protokolls, für die Suche im Archiv. */
+export function suchText(p: Protokoll): string {
+  return [
+    formatiereDatum(p.datum, true),
+    formatiereDatum(p.datum),
+    ...Object.values(p.rollen),
+    ...p.weitereAemter.flatMap((a) => [a.amt, a.name]),
+    p.fehlt,
+    ...p.themen.flatMap((t) => [t.titel, t.eingebrachtVon, t.anliegen, t.loesung, t.aufgaben]),
+    p.reflexionGut,
+    p.reflexionBesser,
+  ]
+    .join(' \n ')
+    .toLowerCase()
+}
+
+/** Alle Protokolle einer Klasse als Sicherungsdatei (JSON). */
+export function exportiereKlasse(klasse: string): string {
+  return JSON.stringify(
+    { format: 'klassenrat-sicherung', version: 1, klasse, exportiert: new Date().toISOString(), protokolle: protokolleDerKlasse(klasse) },
+    null,
+    2,
+  )
+}
+
+/**
+ * Spielt eine Sicherungsdatei ein. Vorhandene Protokolle werden nur überschrieben,
+ * wenn die Version in der Datei neuer ist. Gibt die Anzahl neuer bzw. aktualisierter Protokolle zurück.
+ */
+export function importiereKlasse(klasse: string, json: string): { neu: number; aktualisiert: number } {
+  const daten = JSON.parse(json)
+  if (daten?.format !== 'klassenrat-sicherung' || !Array.isArray(daten.protokolle)) {
+    throw new Error('Das ist keine gültige Klassenrat-Sicherung.')
+  }
+  if (daten.klasse !== klasse) {
+    throw new Error(`Diese Sicherung gehört zu einer anderen Klasse (${daten.klasse}).`)
+  }
+  const alle = ladeAlle()
+  let neu = 0
+  let aktualisiert = 0
+  for (const roh of daten.protokolle) {
+    if (!roh?.id) continue
+    const p = vervollstaendige({ ...roh, klasse })
+    const i = alle.findIndex((x) => x.id === p.id)
+    if (i < 0) {
+      alle.push(p)
+      neu++
+    } else if (p.geaendert > alle[i].geaendert) {
+      alle[i] = p
+      aktualisiert++
+    }
+  }
+  speichereAlle(alle)
+  return { neu, aktualisiert }
 }
 
 /** Laufende Nummer des Protokolls innerhalb der Klasse (ältestes = 1). */

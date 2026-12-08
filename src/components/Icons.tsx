@@ -65,3 +65,15 @@ export const IconStern = ({ size }: P) => (
   <svg {...base(size)}><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
 )
 export const IconPfeilHoch = ({ size }: P) => <svg {...base(size)}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+export const IconArchiv = ({ size }: P) => (
+  <svg {...base(size)}><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" /></svg>
+)
+export const IconSuche = ({ size }: P) => <svg {...base(size)}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+export const IconHerunterladen = ({ size }: P) => <svg {...base(size)}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+export const IconHochladen = ({ size }: P) => <svg {...base(size)}><path d="M12 15V4M7 9l5-5 5 5M5 20h14" /></svg>
+export const IconSchloss = ({ size }: P) => (
+  <svg {...base(size)}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+)
+export const IconSchlossOffen = ({ size }: P) => (
+  <svg {...base(size)}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></svg>
+)

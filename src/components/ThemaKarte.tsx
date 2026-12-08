@@ -24,6 +24,7 @@ export default function ThemaKarte({
   onStartStopp,
   onZeitZuruecksetzen,
   onLoeschen,
+  gesperrt = false,
 }: {
   thema: Thema
   nummer: number
@@ -32,6 +33,7 @@ export default function ThemaKarte({
   onStartStopp: () => void
   onZeitZuruecksetzen: () => void
   onLoeschen: () => void
+  gesperrt?: boolean
 }) {
   const laeuft = thema.laeuftSeit !== null
   const sekunden = themaSekunden(thema, jetzt)
@@ -43,9 +45,11 @@ export default function ThemaKarte({
       <div className="thema-haupt">
         <div className="thema-kopfzeile">
           <span className="thema-nummer">Thema {nummer}</span>
-          <button type="button" className="knopf-icon" title="Thema entfernen" aria-label="Thema entfernen" onClick={onLoeschen}>
-            <IconPapierkorb size={17} />
-          </button>
+          {!gesperrt && (
+            <button type="button" className="knopf-icon" title="Thema entfernen" aria-label="Thema entfernen" onClick={onLoeschen}>
+              <IconPapierkorb size={17} />
+            </button>
+          )}
         </div>
 
         <div className="thema-titelzeile">
