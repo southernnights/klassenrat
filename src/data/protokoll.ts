@@ -2,10 +2,10 @@
 // Vorläufig im Browser (localStorage); später austauschbar gegen einen Server.
 
 export const ROLLEN = [
-  { key: 'vorsitz', label: 'Vorsitzende/r' },
-  { key: 'regelwaechter', label: 'Regelwächter/in' },
-  { key: 'zeitwaechter', label: 'Zeitwächter/in' },
-  { key: 'protokoll', label: 'Protokollant/in' },
+  { key: 'vorsitz', label: 'Vorsitzender' },
+  { key: 'regelwaechter', label: 'Regelwächter' },
+  { key: 'zeitwaechter', label: 'Zeitwächter' },
+  { key: 'protokoll', label: 'Protokollant' },
 ] as const
 
 export type RollenKey = (typeof ROLLEN)[number]['key']
@@ -13,8 +13,11 @@ export type RollenKey = (typeof ROLLEN)[number]['key']
 export interface Thema {
   id: string
   titel: string
-  notizen: string
-  /** Bereits gelaufene Zeit in Sekunden (ohne laufenden Abschnitt) */
+  eingebrachtVon: string
+  anliegen: string
+  loesung: string
+  aufgaben: string
+  /** Bereits gelaufene Zeit in Sekunden, ohne den laufenden Abschnitt (kann Kommastellen haben) */
   zeitSekunden: number
   /** Zeitpunkt (ms), seit dem die Uhr läuft; null = gestoppt */
   laeuftSeit: number | null
@@ -29,16 +32,74 @@ export interface Protokoll {
   /** Sitzungsdatum (ISO, JJJJ-MM-TT); wird beim Erstellen gesetzt und nicht mehr geändert */
   datum: string
   rollen: Record<RollenKey, string>
+  /** Zusätzliche, frei benennbare Ämter */
+  weitereAemter: { amt: string; name: string }[]
+  fehlt: string
   themen: Thema[]
+  reflexionGut: string
+  reflexionBesser: string
+  /** Unterschriften als PNG-Data-URL (leer = nicht unterschrieben) */
+  unterschriftProtokoll: string
+  unterschriftLehrperson: string
   erstellt: number
   geaendert: number
 }
 
 const SPEICHER_KEY = 'klassenrat.protokolle.v1'
 
+export function neuesThema(): Thema {
+  return {
+    id: neueId(),
+    titel: '',
+    eingebrachtVon: '',
+    anliegen: '',
+    loesung: '',
+    aufgaben: '',
+    zeitSekunden: 0,
+    laeuftSeit: null,
+    ja: 0,
+    nein: 0,
+    erledigt: false,
+  }
+}
+
+function leeresProtokoll(klasse: string): Protokoll {
+  const jetzt = Date.now()
+  return {
+    id: neueId(),
+    klasse,
+    datum: heuteIso(),
+    rollen: { vorsitz: '', regelwaechter: '', zeitwaechter: '', protokoll: '' },
+    weitereAemter: [
+      { amt: '', name: '' },
+      { amt: '', name: '' },
+    ],
+    fehlt: '',
+    themen: [neuesThema()],
+    reflexionGut: '',
+    reflexionBesser: '',
+    unterschriftProtokoll: '',
+    unterschriftLehrperson: '',
+    erstellt: jetzt,
+    geaendert: jetzt,
+  }
+}
+
+/** Ergänzt fehlende Felder (z. B. bei Protokollen aus älteren Versionen). */
+function vervollstaendige(p: Partial<Protokoll> & { id: string; klasse: string }): Protokoll {
+  const basis = leeresProtokoll(p.klasse)
+  return {
+    ...basis,
+    ...p,
+    rollen: { ...basis.rollen, ...p.rollen },
+    themen: (p.themen ?? []).map((t) => ({ ...neuesThema(), ...t })),
+  }
+}
+
 function ladeAlle(): Protokoll[] {
   try {
-    return JSON.parse(localStorage.getItem(SPEICHER_KEY) ?? '[]') as Protokoll[]
+    const roh = JSON.parse(localStorage.getItem(SPEICHER_KEY) ?? '[]') as Protokoll[]
+    return roh.map(vervollstaendige)
   } catch {
     return []
   }
@@ -63,16 +124,7 @@ export function ladeProtokoll(id: string): Protokoll | undefined {
 }
 
 export function erstelleProtokoll(klasse: string): Protokoll {
-  const jetzt = Date.now()
-  const p: Protokoll = {
-    id: neueId(),
-    klasse,
-    datum: heuteIso(),
-    rollen: { vorsitz: '', regelwaechter: '', zeitwaechter: '', protokoll: '' },
-    themen: [],
-    erstellt: jetzt,
-    geaendert: jetzt,
-  }
+  const p = leeresProtokoll(klasse)
   speichereAlle([...ladeAlle(), p])
   return p
 }
@@ -84,6 +136,25 @@ export function speichereProtokoll(p: Protokoll) {
   if (i >= 0) alle[i] = aktualisiert
   else alle.push(aktualisiert)
   speichereAlle(alle)
+}
+
+/** Laufende Nummer des Protokolls innerhalb der Klasse (ältestes = 1). */
+export function protokollNummer(p: Protokoll): number {
+  const alle = ladeAlle()
+    .filter((x) => x.klasse === p.klasse)
+    .sort((a, b) => a.datum.localeCompare(b.datum) || a.erstellt - b.erstellt)
+  return alle.findIndex((x) => x.id === p.id) + 1
+}
+
+/** Gesamtzeit eines Themas in Sekunden, inkl. laufender Uhr. */
+export function themaSekunden(t: Thema, jetzt = Date.now()): number {
+  return Math.floor(t.zeitSekunden + (t.laeuftSeit ? (jetzt - t.laeuftSeit) / 1000 : 0))
+}
+
+export function formatiereZeit(sekunden: number) {
+  const m = Math.floor(sekunden / 60)
+  const s = sekunden % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
 export function loescheProtokoll(id: string) {
