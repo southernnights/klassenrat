@@ -11,28 +11,32 @@ export default function Layout() {
     <div className="app">
       <header className="kopf">
         <div className="kopf-inhalt">
-          <Link to="/" className="marke">
-            <span className="marke-logo"><IconLogo size={22} /></span>
-            <span className="marke-text">Klassenrat</span>
+          <Link to={basis ?? '/'} className="marke">
+            <span className="marke-logo"><IconLogo size={18} /></span>
+            <span className="marke-text">
+              <span className="marke-name">Klassenrat</span>
+              {treffer && (
+                <span className="marke-zusatz">Klasse {treffer.klasse.name} · {treffer.schulhaus.name}</span>
+              )}
+            </span>
           </Link>
-          {treffer && basis && (
-            <div className="kopf-rechts">
-              <nav className="kopf-nav" aria-label="Hauptnavigation">
-                <NavLink to={basis} end className="kopf-nav-link">Protokolle</NavLink>
-                <NavLink to={`${basis}/archiv`} className="kopf-nav-link">Archiv</NavLink>
-              </nav>
-              <span className="klassen-chip">
-                <span className="klassen-chip-name">{treffer.klasse.name}</span>
-                <span className="klassen-chip-ort">{treffer.schulhaus.name}</span>
-              </span>
-            </div>
+          {basis && (
+            <nav className="kopf-nav" aria-label="Hauptnavigation">
+              <NavLink to={basis} end className="kopf-nav-link">Protokolle</NavLink>
+              <NavLink to={`${basis}/archiv`} className="kopf-nav-link">Archiv</NavLink>
+            </nav>
           )}
         </div>
       </header>
       <main className="inhalt">
         <Outlet />
       </main>
-      <footer className="fuss">Klassenrat · {new Date().getFullYear()}</footer>
+      <footer className="fuss">
+        <div className="fuss-inhalt">
+          <span>Klassenrat{treffer ? ` · Klasse ${treffer.klasse.name} · ${treffer.schulhaus.name}` : ''}</span>
+          <Link to="/">Klassenübersicht</Link>
+        </div>
+      </footer>
     </div>
   )
 }
