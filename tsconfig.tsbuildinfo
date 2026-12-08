@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/components/Icons.tsx","./src/components/Layout.tsx","./src/data/klassen.ts","./src/data/protokoll.ts","./src/pages/KlassenSeite.tsx","./src/pages/NichtGefunden.tsx","./src/pages/ProtokollSeite.tsx","./src/pages/Startseite.tsx","./vite.config.ts"],"version":"5.9.3"}
