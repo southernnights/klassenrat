@@ -16,6 +16,7 @@ import {
   IconSchloss,
   IconSchlossOffen,
   IconStern,
+  IconStift,
   IconZurueck,
 } from '../components/Icons'
 import NichtGefunden from './NichtGefunden'
@@ -112,9 +113,9 @@ export default function ProtokollSeite() {
           <h1>Klassenrats-Protokoll</h1>
           <p className="protokoll-datum-text">vom {formatiereDatum(protokoll.datum, true)}</p>
         </div>
-        <div className="protokoll-nummer" title="Protokoll-Nummer">
-          <span>Nr.</span>
-          {nummer}
+        <div className="protokoll-nummer">
+          <span>Protokoll</span>
+          Nr. {nummer}
         </div>
       </header>
 
@@ -221,6 +222,7 @@ export default function ProtokollSeite() {
 
       {/* Unterschriften */}
       <section className="karte" aria-label="Unterschriften">
+        <h2 className="karten-titel"><IconStift size={18} /> Unterschriften</h2>
         <div className="zwei-spalten">
           <Unterschrift
             label={`Unterschrift Protokollant${protokoll.rollen.protokoll ? ` (${protokoll.rollen.protokoll})` : ''}`}
